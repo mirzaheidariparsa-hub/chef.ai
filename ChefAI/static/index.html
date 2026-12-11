@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChefAI — دستیار هوشمند آشپزی</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-icon">♨</div><div><b>ChefAI</b><small>دستیار هوشمند آشپزی</small></div></div>
+      <button class="new-chat" id="newChat">＋ گفت‌وگوی جدید</button>
+      <div class="side-label">تاریخچه مکالمات</div>
+      <div id="chatList" class="chat-list"></div>
+      <div class="sidebar-bottom">
+        <button class="settings-button" id="openSettings">⚙ تنظیمات سلیقه غذایی</button>
+        <span class="local-tag"><i></i> اجرا روی دستگاه شما</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><span class="eyebrow">آشپزی هوشمند، ساده‌تر از همیشه</span><h1>امروز چی بپزیم؟</h1></div>
+        <div class="avatar">👨‍🍳</div>
+      </header>
+      <section class="conversation" id="conversation">
+        <div class="welcome" id="welcome">
+          <div class="hero-icon">🍲</div>
+          <h2>سلام! من ChefAI هستم.</h2>
+          <p>مواد اولیه‌ای که داری یا غذایی که دوست داری را بگو تا با هم یک غذای خوشمزه انتخاب کنیم.</p>
+          <div class="suggestions">
+            <button data-prompt="با تخم‌مرغ، گوجه و سیب‌زمینی چه غذاهایی می‌توانم درست کنم؟">🥔 پیشنهاد غذا با مواد موجود</button>
+            <button data-prompt="یک دستور پخت ساده برای غذای ایرانی پیشنهاد بده.">🍚 یک غذای ایرانی پیشنهاد بده</button>
+            <button data-prompt="یک غذای سریع که در کمتر از ۳۰ دقیقه آماده شود معرفی کن.">⏱ غذای زیر ۳۰ دقیقه</button>
+          </div>
+        </div>
+        <div id="messages" class="messages"></div>
+      </section>
+      <footer class="composer-wrap">
+        <form id="chatForm" class="composer">
+          <textarea id="messageInput" rows="1" placeholder="مثلاً: با مرغ و برنج چه غذایی درست کنم؟"></textarea>
+          <button id="sendButton" type="submit" aria-label="ارسال">➤</button>
+        </form>
+        <p class="disclaimer">ChefAI ممکن است اشتباه کند؛ نکات ایمنی و حساسیت‌های غذایی را بررسی کن.</p>
+      </footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal">
+    <section class="settings-modal">
+      <button class="close-modal" id="closeSettings">×</button>
+      <h2>سلیقه غذایی من</h2>
+      <p>این اطلاعات روی دستگاه ذخیره می‌شود و برای شخصی‌سازی پیشنهادها استفاده می‌شود.</p>
+      <form id="preferencesForm">
+        <label>غذاهای موردعلاقه<input name="favorites" placeholder="مثلاً پیتزا، قرمه‌سبزی"></label>
+        <label>غذاها یا مواد غذایی نامطلوب<input name="dislikes" placeholder="مثلاً قارچ، بادمجان"></label>
+        <label>حساسیت‌های غذایی<input name="allergies" placeholder="در صورت وجود؛ با دقت وارد کن"></label>
+        <label>نوع رژیم غذایی<input name="diet" placeholder="مثلاً گیاه‌خواری"></label>
+        <label>توضیحات بیشتر<textarea name="notes" rows="3" placeholder="مثلاً غذاهای کم‌هزینه یا زمان پخت کوتاه"></textarea></label>
+        <button class="save-button" type="submit">ذخیره ترجیحات</button>
+        <div id="saveStatus" class="save-status"></div>
+      </form>
+    </section>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
