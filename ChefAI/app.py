@@ -1,3 +1,4 @@
+```python
 import os
 from datetime import datetime
 from typing import Optional
@@ -16,34 +17,45 @@ load_dotenv()
 
 APP_NAME = os.getenv("APP_NAME", "ChefAI")
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./chefai.db")
+
 engine = create_engine(
     DATABASE_URL,
     connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
 )
+
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 Base = declarative_base()
 
 
 class Chat(Base):
     __tablename__ = "chats"
+
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(160), default="گفت‌وگوی جدید")
     created_at = Column(DateTime, default=datetime.utcnow)
-    messages = relationship("Message", back_populates="chat", cascade="all, delete-orphan")
+
+    messages = relationship(
+        "Message",
+        back_populates="chat",
+        cascade="all, delete-orphan"
+    )
 
 
 class Message(Base):
     __tablename__ = "messages"
+
     id = Column(Integer, primary_key=True, index=True)
     chat_id = Column(Integer, ForeignKey("chats.id"), index=True)
     role = Column(String(20))
     content = Column(Text)
     created_at = Column(DateTime, default=datetime.utcnow)
+
     chat = relationship("Chat", back_populates="messages")
 
 
 class Preference(Base):
     __tablename__ = "preferences"
+
     id = Column(Integer, primary_key=True, index=True)
     key = Column(String(80), unique=True, index=True)
     value = Column(Text, default="")
@@ -52,6 +64,7 @@ class Preference(Base):
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title=APP_NAME, version="1.0.0")
+
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
@@ -88,17 +101,23 @@ SYSTEM_PROMPT = """تو ChefAI هستی؛ یک دستیار آشپزی دقیق�
 
 
 def get_client():
-    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+
     if not api_key or api_key == "your_api_key_here":
         raise HTTPException(
             status_code=503,
-            detail="کلید API تنظیم نشده است. فایل .env را تکمیل و برنامه را دوباره اجرا کن.",
+            detail="کلید API تنظیم نشده است."
         )
-    base_url = os.getenv("OPENAI_BASE_URL", "").strip()
-    kwargs = {"api_key": api_key}
-    if base_url:
-        kwargs["base_url"] = base_url
-    return OpenAI(**kwargs)
+
+    base_url = os.getenv(
+        "OPENAI_BASE_URL",
+        "https://generativelanguage.googleapis.com/v1beta/openai/"
+    ).strip()
+
+    return OpenAI(
+        api_key=api_key,
+        base_url=base_url
+    )
 
 
 def get_preferences(db):
@@ -108,11 +127,15 @@ def get_preferences(db):
 
 def save_preferences(db, values):
     for key, value in values.items():
-        row = db.query(Preference).filter(Preference.key == key).first()
+        row = db.query(Preference).filter(
+            Preference.key == key
+        ).first()
+
         if row:
             row.value = value
         else:
             db.add(Preference(key=key, value=value))
+
     db.commit()
 
 
@@ -129,9 +152,19 @@ def health():
 @app.get("/api/chats")
 def list_chats():
     db = SessionLocal()
+
     try:
         chats = db.query(Chat).order_by(Chat.created_at.desc()).all()
-        return [{"id": c.id, "title": c.title, "created_at": c.created_at.isoformat()} for c in chats]
+
+        return [
+            {
+                "id": c.id,
+                "title": c.title,
+                "created_at": c.created_at.isoformat()
+            }
+            for c in chats
+        ]
+
     finally:
         db.close()
 
@@ -139,12 +172,16 @@ def list_chats():
 @app.post("/api/chats")
 def create_chat():
     db = SessionLocal()
+
     try:
         chat = Chat()
+
         db.add(chat)
         db.commit()
         db.refresh(chat)
+
         return {"id": chat.id, "title": chat.title}
+
     finally:
         db.close()
 
@@ -152,16 +189,32 @@ def create_chat():
 @app.get("/api/chats/{chat_id}")
 def get_chat(chat_id: int):
     db = SessionLocal()
+
     try:
         chat = db.query(Chat).filter(Chat.id == chat_id).first()
+
         if not chat:
-            raise HTTPException(status_code=404, detail="گفت‌وگو پیدا نشد.")
-        messages = db.query(Message).filter(Message.chat_id == chat_id).order_by(Message.id).all()
+            raise HTTPException(
+                status_code=404,
+                detail="گفت‌وگو پیدا نشد."
+            )
+
+        messages = (
+            db.query(Message)
+            .filter(Message.chat_id == chat_id)
+            .order_by(Message.id)
+            .all()
+        )
+
         return {
             "id": chat.id,
             "title": chat.title,
-            "messages": [{"role": m.role, "content": m.content} for m in messages],
+            "messages": [
+                {"role": m.role, "content": m.content}
+                for m in messages
+            ],
         }
+
     finally:
         db.close()
 
@@ -169,13 +222,21 @@ def get_chat(chat_id: int):
 @app.delete("/api/chats/{chat_id}")
 def delete_chat(chat_id: int):
     db = SessionLocal()
+
     try:
         chat = db.query(Chat).filter(Chat.id == chat_id).first()
+
         if not chat:
-            raise HTTPException(status_code=404, detail="گفت‌وگو پیدا نشد.")
+            raise HTTPException(
+                status_code=404,
+                detail="گفت‌وگو پیدا نشد."
+            )
+
         db.delete(chat)
         db.commit()
+
         return {"deleted": True}
+
     finally:
         db.close()
 
@@ -183,9 +244,21 @@ def delete_chat(chat_id: int):
 @app.get("/api/preferences")
 def read_preferences():
     db = SessionLocal()
+
     try:
         values = get_preferences(db)
-        return {key: values.get(key, "") for key in ["favorites", "dislikes", "allergies", "diet", "notes"]}
+
+        return {
+            key: values.get(key, "")
+            for key in [
+                "favorites",
+                "dislikes",
+                "allergies",
+                "diet",
+                "notes"
+            ]
+        }
+
     finally:
         db.close()
 
@@ -193,9 +266,12 @@ def read_preferences():
 @app.put("/api/preferences")
 def update_preferences(payload: PreferencesRequest):
     db = SessionLocal()
+
     try:
         save_preferences(db, payload.model_dump())
+
         return {"saved": True}
+
     finally:
         db.close()
 
@@ -203,14 +279,26 @@ def update_preferences(payload: PreferencesRequest):
 @app.post("/api/chat")
 def chat(payload: ChatRequest):
     db = SessionLocal()
+
     try:
         chat_record = None
+
         if payload.chat_id is not None:
-            chat_record = db.query(Chat).filter(Chat.id == payload.chat_id).first()
+            chat_record = (
+                db.query(Chat)
+                .filter(Chat.id == payload.chat_id)
+                .first()
+            )
+
             if not chat_record:
-                raise HTTPException(status_code=404, detail="گفت‌وگو پیدا نشد.")
+                raise HTTPException(
+                    status_code=404,
+                    detail="گفت‌وگو پیدا نشد."
+                )
+
         else:
             chat_record = Chat()
+
             db.add(chat_record)
             db.commit()
             db.refresh(chat_record)
@@ -222,37 +310,90 @@ def chat(payload: ChatRequest):
             .limit(20)
             .all()
         )
+
         previous.reverse()
 
         prefs = get_preferences(db)
+
         preference_text = "\n".join(
-            f"- {key}: {value}" for key, value in prefs.items() if value.strip()
+            f"- {key}: {value}"
+            for key, value in prefs.items()
+            if value.strip()
         ) or "هنوز ترجیحی ثبت نشده است."
 
         messages = [
-            {"role": "system", "content": SYSTEM_PROMPT + "\n\nترجیحات ثبت‌شده کاربر:\n" + preference_text}
+            {
+                "role": "system",
+                "content": SYSTEM_PROMPT
+                + "\n\nترجیحات ثبت‌شده کاربر:\n"
+                + preference_text
+            }
         ]
-        messages.extend({"role": m.role, "content": m.content} for m in previous)
-        messages.append({"role": "user", "content": payload.message})
+
+        messages.extend(
+            {"role": m.role, "content": m.content}
+            for m in previous
+        )
+
+        messages.append({
+            "role": "user",
+            "content": payload.message
+        })
 
         client = get_client()
-        model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+
+        model = os.getenv(
+            "OPENAI_MODEL",
+            "gemini-2.5-flash"
+        )
+
         try:
             result = client.chat.completions.create(
                 model=model,
                 messages=messages,
                 temperature=0.7,
             )
-            answer = result.choices[0].message.content or "متأسفم، پاسخ خالی دریافت شد."
-        except Exception as exc:
-            raise HTTPException(status_code=502, detail=f"خطا در ارتباط با سرویس هوش مصنوعی: {str(exc)[:300]}")
 
-        db.add(Message(chat_id=chat_record.id, role="user", content=payload.message))
-        db.add(Message(chat_id=chat_record.id, role="assistant", content=answer))
+            answer = (
+                result.choices[0].message.content
+                or "متأسفم، پاسخ خالی دریافت شد."
+            )
+
+        except Exception as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=f"خطا در ارتباط با سرویس هوش مصنوعی: {str(exc)[:300]}"
+            )
+
+        db.add(
+            Message(
+                chat_id=chat_record.id,
+                role="user",
+                content=payload.message
+            )
+        )
+
+        db.add(
+            Message(
+                chat_id=chat_record.id,
+                role="assistant",
+                content=answer
+            )
+        )
+
         if chat_record.title == "گفت‌وگوی جدید":
-            chat_record.title = payload.message[:48] + ("…" if len(payload.message) > 48 else "")
+            chat_record.title = (
+                payload.message[:48]
+                + ("…" if len(payload.message) > 48 else "")
+            )
+
         db.commit()
 
-        return {"chat_id": chat_record.id, "answer": answer}
+        return {
+            "chat_id": chat_record.id,
+            "answer": answer
+        }
+
     finally:
         db.close()
+```
